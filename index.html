@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AllergyScanner V2.0 – Zero Tolerance Food Safety</title>
+    <meta name="description"
+        content="مسح ملصقات الطعام بدقة 100% للكشف عن مسببات الحساسية – Food allergy label scanner powered by AI">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080B11;
+            --surface: #111520;
+            --surface2: #181C2A;
+            --border: rgba(255, 255, 255, 0.08);
+            --primary: #6C63FF;
+            --primary-glow: rgba(108, 99, 255, 0.35);
+            --success: #00E5A0;
+            --success-bg: rgba(0, 229, 160, 0.1);
+            --danger: #FF4D6D;
+            --danger-bg: rgba(255, 77, 109, 0.1);
+            --warning: #FFBB00;
+            --warning-bg: rgba(255, 187, 0, 0.1);
+            --info: #38BDF8;
+            --info-bg: rgba(56, 189, 248, 0.1);
+            --text: #F1F5F9;
+            --muted: #94A3B8;
+            --radius: 18px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Cairo', 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ─── APP SHELL ─────────────────────────────── */
+        .app {
+            position: fixed;
+            inset: 0;
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ─── HEADER ────────────────────────────────── */
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            padding: env(safe-area-inset-top, 16px) 18px 18px;
+            padding-top: max(env(safe-area-inset-top, 16px), 16px);
+            background: linear-gradient(180deg, rgba(8, 11, 17, 0.97) 0%, rgba(8, 11, 17, 0.6) 70%, transparent 100%);
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary) 0%, #a78bfa 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 16px var(--primary-glow);
+        }
+
+        .brand-name {
+            font-size: 1.45rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #fff 30%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-badge {
+            font-size: 0.6rem;
+            font-weight: 700;
+            background: var(--primary);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            font-family: 'Inter', sans-serif;
+            -webkit-text-fill-color: white;
+            align-self: flex-start;
+        }
+
+        .brand-tagline {
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            margin-bottom: 12px;
+        }
+
+        /* Profile Selector */
+        .profile-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .profile-badge {
+            flex: 1;
+            padding: 11px 14px;
+            border-radius: 14px;
+            background: rgba(0, 229, 160, 0.12);
+            color: var(--success);
+            border: 1px solid rgba(0, 229, 160, 0.25);
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 800;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 229, 160, 0.1);
+        }
+
+        .upload-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: white;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .upload-btn:hover {
+            background: rgba(108, 99, 255, 0.15);
+            border-color: var(--primary);
+        }
+
+        /* ─── CAMERA AREA ────────────────────────────── */
+        .camera-wrapper {
+            flex: 1;
+            position: relative;
+            background: #000;
+            overflow: hidden;
+        }
+
+        video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Scan Overlay */
+        .scan-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .scan-cutout {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 88%;
+            height: 52%;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Animated scan line */
+        .scan-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), #a78bfa, transparent);
+            animation: scanMove 2.5s ease-in-out infinite;
+            opacity: 0.9;
+            border-radius: 2px;
+        }
+
+        @keyframes scanMove {
+            0% {
+                top: 24%;
+                opacity: 1;
+            }
+
+            50% {
+                top: 72%;
+                opacity: 1;
+            }
+
+            100% {
+                top: 24%;
+                opacity: 1;
+            }
+        }
+
+        /* Corner brackets */
+        .corner {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-color: var(--primary);
+            border-style: solid;
+        }
+
+        .corner-tl {
+            top: 24%;
+            left: 6%;
+            border-width: 3px 0 0 3px;
+            border-radius: 6px 0 0 0;
+        }
+
+        .corner-tr {
+            top: 24%;
+            right: 6%;
+            border-width: 3px 3px 0 0;
+            border-radius: 0 6px 0 0;
+        }
+
+        .corner-bl {
+            bottom: 24%;
+            left: 6%;
+            border-width: 0 0 3px 3px;
+            border-radius: 0 0 0 6px;
+        }
+
+        .corner-br {
+            bottom: 24%;
+            right: 6%;
+            border-width: 0 3px 3px 0;
+            border-radius: 0 0 6px 0;
+        }
+
+        .scan-hint {
+            position: absolute;
+            bottom: 22%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.72rem;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: 600;
+            white-space: nowrap;
+            letter-spacing: 0.3px;
+        }
+
+        /* ─── CONTROLS ──────────────────────────────── */
+        .controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            padding: 30px 20px;
+            padding-bottom: max(env(safe-area-inset-bottom, 20px), 20px);
+            background: linear-gradient(0deg, rgba(8, 11, 17, 0.97) 0%, transparent 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .shutter {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: white;
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            background-clip: padding-box;
+            cursor: pointer;
+            transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), background 0.18s;
+            position: relative;
+            box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
+        }
+
+        .shutter::after {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 0, 0, 0.12);
+        }
+
+        .shutter:hover {
+            transform: scale(1.06);
+            box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.08);
+        }
+
+        .shutter:active {
+            transform: scale(0.93);
+            background: #d1d5db;
+        }
+
+        .shutter.busy {
+            animation: shutterPulse 1.4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shutterPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(108, 99, 255, 0.5);
+            }
+
+            50% {
+                box-shadow: 0 0 0 20px rgba(108, 99, 255, 0);
+            }
+        }
+
+        /* ─── LOADING OVERLAY ───────────────────────── */
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 11, 17, 0.88);
+            backdrop-filter: blur(12px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+            gap: 20px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loader-ring {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 4px solid rgba(108, 99, 255, 0.15);
+            border-top-color: var(--primary);
+            border-right-color: #a78bfa;
+            animation: spin 0.9s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-steps {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .loading-step {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            transition: opacity 0.4s;
+        }
+
+        .loading-en {
+            font-size: 0.75rem;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+        }
+
+        .loading-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            background: var(--primary-glow);
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            color: #a78bfa;
+            padding: 4px 12px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ─── RESULT SHEET ──────────────────────────── */
+        .result-sheet {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -100%;
+            z-index: 40;
+            background: rgba(17, 21, 32, 0.98);
+            backdrop-filter: blur(30px);
+            border-top: 1px solid var(--border);
+            border-radius: 26px 26px 0 0;
+            padding: 12px 20px 30px;
+            padding-bottom: max(env(safe-area-inset-bottom, 6rem), 6rem);
+            transition: transform 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 85vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .result-sheet.open {
+            transform: translateY(-100%);
+        }
+
+        /* Drag handle */
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            align-self: center;
+            margin-bottom: 4px;
+            flex-shrink: 0;
+        }
+
+        /* Verdict banner */
+        .verdict-banner {
+            border-radius: var(--radius);
+            padding: 18px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            border: 1px solid transparent;
+        }
+
+        .verdict-icon-wrap {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            flex-shrink: 0;
+        }
+
+        .verdict-text {
+            flex: 1;
+        }
+
+        .verdict-ar {
+            font-size: 1.1rem;
+            font-weight: 900;
+            line-height: 1.3;
+        }
+
+        .verdict-en {
+            font-size: 0.78rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            opacity: 0.75;
+            margin-top: 2px;
+        }
+
+        /* Status-specific styles */
+        .v-safe {
+            background: var(--success-bg);
+            border-color: rgba(0, 229, 160, 0.2);
+        }
+
+        .v-safe .verdict-icon-wrap {
+            background: rgba(0, 229, 160, 0.15);
+        }
+
+        .v-safe .verdict-ar {
+            color: var(--success);
+        }
+
+        .v-unsafe {
+            background: var(--danger-bg);
+            border-color: rgba(255, 77, 109, 0.2);
+        }
+
+        .v-unsafe .verdict-icon-wrap {
+            background: rgba(255, 77, 109, 0.15);
+        }
+
+        .v-unsafe .verdict-ar {
+            color: var(--danger);
+        }
+
+        .v-warning {
+            background: var(--warning-bg);
+            border-color: rgba(255, 187, 0, 0.25);
+        }
+
+        .v-warning .verdict-icon-wrap {
+            background: rgba(255, 187, 0, 0.15);
+        }
+
+        .v-warning .verdict-ar {
+            color: var(--warning);
+        }
+
+        .v-unreliable {
+            background: var(--info-bg);
+            border-color: rgba(56, 189, 248, 0.2);
+        }
+
+        .v-unreliable .verdict-icon-wrap {
+            background: rgba(56, 189, 248, 0.15);
+        }
+
+        .v-unreliable .verdict-ar {
+            color: var(--info);
+        }
+
+        .v-error {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--border);
+        }
+
+        .v-error .verdict-ar {
+            color: var(--muted);
+        }
+
+        /* Confidence bar */
+        .confidence-row {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+        }
+
+        .confidence-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .confidence-pct {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: white;
+        }
+
+        .bar-track {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .bar-high {
+            background: linear-gradient(90deg, var(--success), #00ff87);
+        }
+
+        .bar-med {
+            background: linear-gradient(90deg, var(--warning), #ffd700);
+        }
+
+        .bar-low {
+            background: linear-gradient(90deg, var(--danger), #ff8fa3);
+        }
+
+        /* Trigger card */
+        .trigger-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+        }
+
+        .trigger-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .trigger-text-ar {
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1.55;
+            color: var(--text);
+        }
+
+        .trigger-text-en {
+            font-size: 0.85rem;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .trigger-quote {
+            margin-top: 10px;
+            padding: 10px 14px;
+            background: rgba(255, 187, 0, 0.07);
+            border-left: 3px solid var(--warning);
+            border-radius: 0 10px 10px 0;
+            font-size: 0.85rem;
+            font-style: italic;
+            color: #ffd166;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.5;
+        }
+
+        /* Protocol badge */
+        .protocol-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .proto-chip {
+            font-size: 0.68rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.4px;
+        }
+
+        .proto-check {
+            background: rgba(0, 229, 160, 0.12);
+            color: var(--success);
+        }
+
+        .proto-warn {
+            background: rgba(255, 187, 0, 0.12);
+            color: var(--warning);
+        }
+
+        .proto-skip {
+            background: rgba(255, 77, 109, 0.12);
+            color: var(--danger);
+        }
+
+        /* Done button - Sticky Bottom inside sheet */
+        .done-btn {
+            position: sticky;
+            bottom: 0px;
+            width: 100%;
+            padding: 17px;
+            border-radius: 16px;
+            border: none;
+            background: white;
+            color: #111;
+            font-family: 'Cairo', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.15s;
+            margin-top: auto;
+            z-index: 50;
+            box-shadow: 0 -10px 20px rgba(17, 21, 32, 0.9);
+        }
+
+        .done-btn:hover {
+            opacity: 0.92;
+            transform: translateY(-2px);
+        }
+
+        .done-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Affiliate banner */
+        .affiliate {
+            display: none;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, #4338ca 0%, #6c63ff 100%);
+            border-radius: 14px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-decoration: none;
+            text-align: center;
+            line-height: 1.5;
+            animation: slideUp 0.4s ease;
+            margin-bottom: 5px;
+        }
+
+        .affiliate.show {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Scrollbar styling */
+        .result-sheet::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .result-sheet::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .result-sheet::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(30, 34, 46, 0.98);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            backdrop-filter: blur(12px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            white-space: nowrap;
+            z-index: 50;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app">
+        <!-- ── HEADER ─────────────────────────────────── -->
+        <div class="header">
+            <div class="brand-row">
+                <div class="brand-icon">🛡️</div>
+                <div class="brand-name">AllergyGuard</div>
+                <div class="brand-badge">V2.0</div>
+            </div>
+            <div class="brand-tagline">Zero-Tolerance Food Safety · حماية مطلقة من الحساسية الغذائية</div>
+            <div class="profile-row">
+                <div class="profile-badge">🌾 خالي من الجلوتين / Celiac Safe</div>
+                <label class="upload-btn" for="fileInput" title="Upload image from gallery">🖼️</label>
+            </div>
+        </div>
+
+        <!-- ── CAMERA ─────────────────────────────────── -->
+        <div class="camera-wrapper">
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="canvas"></canvas>
+            <input type="file" id="fileInput" accept="image/*">
+
+            <!-- Scan overlay -->
+            <div class="scan-overlay">
+                <div class="scan-cutout"></div>
+                <div class="scan-line"></div>
+                <div class="corner corner-tl"></div>
+                <div class="corner corner-tr"></div>
+                <div class="corner corner-bl"></div>
+                <div class="corner corner-br"></div>
+                <div class="scan-hint">وجّه الكاميرا نحو قائمة المكونات · Align label within frame</div>
+            </div>
+        </div>
+
+        <!-- ── CONTROLS ────────────────────────────────── -->
+        <div class="controls">
+            <button id="shutterBtn" class="shutter" aria-label="Scan label"></button>
+        </div>
+
+        <!-- ── LOADING ─────────────────────────────────── -->
+        <div id="loadingOverlay" class="loading-overlay">
+            <div class="loader-ring"></div>
+            <div class="loading-steps">
+                <div class="loading-step" id="loadingStep">استخراج النص من الصورة...</div>
+                <div class="loading-en" id="loadingStepEn">Extracting text from image...</div>
+            </div>
+            <div class="loading-badge">🔬 ZERO-TRUST PROTOCOL ACTIVE</div>
+        </div>
+
+        <!-- ── RESULT SHEET ────────────────────────────── -->
+        <div id="resultSheet" class="result-sheet" role="dialog" aria-modal="true">
+
+            <!-- Top Close Button (Optional UX improvement natively in sheet) -->
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                <div class="sheet-handle" style="margin: 0 auto;"></div>
+            </div>
+
+            <!-- Verdict Banner -->
+            <div id="verdictBanner" class="verdict-banner">
+                <div id="verdictIconWrap" class="verdict-icon-wrap">
+                    <span id="verdictIcon">🍽️</span>
+                </div>
+                <div class="verdict-text">
+                    <div id="verdictAr" class="verdict-ar">النتيجة</div>
+                    <div id="verdictEn" class="verdict-en">Result</div>
+                </div>
+            </div>
+
+            <!-- Confidence Bar -->
+            <div class="confidence-row">
+                <div class="confidence-label">
+                    <span>Confidence Score <span
+                            style="font-family:'Cairo';font-size:0.8rem;font-weight:700;color:var(--muted);">/ مستوى
+                            الثقة</span></span>
+                    <span id="confPct" class="confidence-pct">—</span>
+                </div>
+                <div class="bar-track">
+                    <div id="confBar" class="bar-fill" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- Trigger Detail Card -->
+            <div id="triggerCard" class="trigger-card">
+                <div class="trigger-label">🔍 Trigger / المُشغِّل</div>
+                <div id="triggerAr" class="trigger-text-ar">—</div>
+                <div id="triggerEn" class="trigger-text-en">—</div>
+                <div id="triggerQuote" class="trigger-quote" style="display:none"></div>
+            </div>
+
+            <!-- Protocol Chips -->
+            <div id="protocolRow" class="protocol-row"></div>
+
+            <!-- Affiliate -->
+            <a href="#" id="affiliateBanner" class="affiliate">
+                🥗 هل تبحث عن بديل آمن ولذيذ؟<br>
+                <span style="font-family:'Inter';font-size:0.8rem;font-weight:500;">Order a safe alternative — 10% off
+                    with our partner store</span>
+            </a>
+
+            <!-- Affiliate Button -->
+            <div style="margin-bottom: 20px;">
+                <a href="https://sa.iherb.com/" id="affiliateBtn" class="affiliate-btn" target="_blank"
+                    style="display: none; background-color: #00E5A0; color: white; font-weight: 800; border-radius: 12px; padding: 14px 16px; text-align: center; text-decoration: none; font-size: 0.95rem; width: 100%; box-sizing: border-box;">
+                    🛒 المنتج غير آمن؟ اكتشف البديل المضمون الخالي من الجلوتين هنا
+                </a>
+            </div>
+
+            <!-- Done -->
+            <button id="doneBtn" class="done-btn">🔁 مسح منتج آخر / Scan another product</button>
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // ──────────────────────────────────────────────────────────────────────────
+        // CONFIG
+        // ──────────────────────────────────────────────────────────────────────────
+        // API keys moved to secure Netlify backend
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // DOM
+        // ──────────────────────────────────────────────────────────────────────────
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const fileInput = document.getElementById('fileInput');
+        const shutterBtn = document.getElementById('shutterBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingStep = document.getElementById('loadingStep');
+        const loadingStepEn = document.getElementById('loadingStepEn');
+        const resultSheet = document.getElementById('resultSheet');
+        const doneBtn = document.getElementById('doneBtn');
+        // Removed profileSelector
+        const affiliateBanner = document.getElementById('affiliateBanner');
+        const toast = document.getElementById('toast');
+
+        // Result elements
+        const verdictBanner = document.getElementById('verdictBanner');
+        const verdictIconWrap = document.getElementById('verdictIconWrap');
+        const verdictIcon = document.getElementById('verdictIcon');
+        const verdictAr = document.getElementById('verdictAr');
+        const verdictEn = document.getElementById('verdictEn');
+        const confPct = document.getElementById('confPct');
+        const confBar = document.getElementById('confBar');
+        const triggerCard = document.getElementById('triggerCard');
+        const triggerAr = document.getElementById('triggerAr');
+        const triggerEn = document.getElementById('triggerEn');
+        const triggerQuote = document.getElementById('triggerQuote');
+        const protocolRow = document.getElementById('protocolRow');
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // CAMERA INIT
+        // ──────────────────────────────────────────────────────────────────────────
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                console.warn('Camera error:', err);
+                showToast('⚠️ Camera unavailable — use 🖼️ to upload an image');
+                alert("الرجاء السماح بالوصول للكاميرا ليعمل التطبيق");
+            }
+        }
+        initCamera();
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // CAPTURE FROM CAMERA
+        // ──────────────────────────────────────────────────────────────────────────
+        shutterBtn.addEventListener('click', () => {
+            if (shutterBtn.classList.contains('busy')) return;
+            const w = video.videoWidth, h = video.videoHeight;
+            if (!w || !h) { showToast('⚠️ Camera not ready yet'); return; }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+            const b64 = canvas.toDataURL('image/jpeg', 0.85);
+            analyzeImage(b64);
+        });
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // UPLOAD FROM GALLERY
+        // ──────────────────────────────────────────────────────────────────────────
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => analyzeImage(e.target.result);
+            reader.readAsDataURL(file);
+            fileInput.value = ''; // reset
+        });
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // CLOSE SHEET
+        // ──────────────────────────────────────────────────────────────────────────
+        doneBtn.addEventListener('click', () => {
+            resultSheet.classList.remove('open');
+            affiliateBanner.classList.remove('show');
+        });
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // MAIN ANALYSIS
+        // ──────────────────────────────────────────────────────────────────────────
+        async function analyzeImage(base64Image) {
+            setLoading(true, 'استخراج النص...', 'Extracting text...');
+            shutterBtn.classList.add('busy');
+
+            // Hardcoded allergy label
+            const allergen = 'Gluten';
+            const allergenLabel = '🌾 خالي من الجلوتين / Celiac Safe';
+
+            try {
+                setLoading(true, 'فحص المكونات والتحقق...', 'Running backend AI analysis...');
+
+                const response = await fetch('/.netlify/functions/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image: base64Image })
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    renderResult({ verdict: 'ERROR', confidence_score: 0, explanation_ar: `خطأ في الاتصال بالخادم`, explanation_en: `Server Error`, checks_performed: [] });
+                    return;
+                }
+
+                const parsed = await response.json();
+                renderResult(parsed);
+
+            } catch (err) {
+                console.error('Analysis error:', err);
+                renderResult({
+                    verdict: 'ERROR',
+                    confidence_score: 0,
+                    explanation_ar: `خطأ: ${err.message}`,
+                    explanation_en: `Error: ${err.message}`,
+                    checks_performed: []
+                });
+            } finally {
+                setLoading(false);
+                shutterBtn.classList.remove('busy');
+            }
+        }
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // RENDER RESULT
+        // ──────────────────────────────────────────────────────────────────────────
+        function renderResult(r) {
+            const v = r.verdict || 'ERROR';
+            const conf = typeof r.confidence_score === 'number' ? r.confidence_score : 0;
+
+            // ── Verdict banner config ──────────────────────────────────
+            const configs = {
+                SAFE: { icon: '✅', cls: 'v-safe', ar: 'المنتج آمن تماماً', en: 'SAFE — No allergen detected' },
+                NOT_SAFE: { icon: '🚫', cls: 'v-unsafe', ar: 'غير آمن – يحتوي على المُسبِّب', en: 'NOT SAFE — Allergen found in ingredients' },
+                WARNING: { icon: '⚠️', cls: 'v-warning', ar: 'تحذير – قد يحتوي على مسببات', en: 'WARNING — Potential Risk' },
+                UNRELIABLE_IMAGE: { icon: '📷', cls: 'v-unreliable', ar: 'صورة غير موثوقة – أعد التصوير', en: 'UNRELIABLE IMAGE — Rescan required' },
+                ERROR: { icon: '❌', cls: 'v-error', ar: 'تعذّر إجراء الفحص', en: 'Scan failed — see details below' },
+            };
+            const cfg = configs[v] || configs.ERROR;
+
+            // Clear previous verdict classes
+            verdictBanner.className = 'verdict-banner ' + cfg.cls;
+            verdictIcon.textContent = cfg.icon;
+            verdictAr.textContent = cfg.ar;
+            verdictEn.textContent = cfg.en;
+
+            // ── Confidence bar ─────────────────────────────────────────
+            confPct.textContent = `${conf}%`;
+            confBar.style.width = `${conf}%`;
+            confBar.className = 'bar-fill ' + (conf >= 90 ? 'bar-high' : conf >= 70 ? 'bar-med' : 'bar-low');
+
+            // ── Trigger card ───────────────────────────────────────────
+            const arExp = r.explanation_ar || '—';
+            const enExp = r.explanation_en || '—';
+            triggerAr.textContent = arExp;
+            triggerEn.textContent = enExp;
+
+            if (r.trigger_text_exact && r.trigger_text_exact !== 'null') {
+                triggerQuote.textContent = `"${r.trigger_text_exact}"`;
+                triggerQuote.style.display = 'block';
+            } else {
+                triggerQuote.style.display = 'none';
+            }
+
+            // ── Protocol chips ─────────────────────────────────────────
+            protocolRow.innerHTML = '';
+            const checks = r.checks_performed || [];
+            const allChecks = ['DIRECT_INGREDIENTS', 'CROSS_CONTAMINATION', 'FOOTNOTES', 'ARABIC_TEXT', 'ENGLISH_TEXT'];
+            allChecks.forEach(c => {
+                const done = checks.includes(c);
+                const chip = document.createElement('span');
+                chip.className = 'proto-chip ' + (done ? 'proto-check' : 'proto-skip');
+                chip.textContent = (done ? '✓ ' : '✗ ') + c.replace(/_/g, ' ').toLowerCase();
+                protocolRow.appendChild(chip);
+            });
+
+            // ── Affiliate (only for NOT_SAFE / WARNING) ───
+            if (v === 'NOT_SAFE' || v === 'WARNING') {
+                affiliateBanner.classList.add('show');
+                document.getElementById('affiliateBtn').style.display = 'block';
+            } else {
+                affiliateBanner.classList.remove('show');
+                document.getElementById('affiliateBtn').style.display = 'none';
+            }
+
+            // ── Open sheet ─────────────────────────────────────────────
+            resultSheet.classList.add('open');
+            resultSheet.scrollTop = 0;
+        }
+
+        // ──────────────────────────────────────────────────────────────────────────
+        // HELPERS
+        // ──────────────────────────────────────────────────────────────────────────
+        function setLoading(on, stepAr, stepEn) {
+            loadingOverlay.classList.toggle('active', on);
+            if (stepAr) loadingStep.textContent = stepAr;
+            if (stepEn) loadingStepEn.textContent = stepEn;
+        }
+
+        function showToast(msg, ms = 2800) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), ms);
+        }
+    </script>
+</body>
+
+</html>
